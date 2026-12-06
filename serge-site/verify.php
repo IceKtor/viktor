@@ -59,7 +59,7 @@ require __DIR__ . '/includes/header.php';
         <?php else: ?>
             <?php if ($state === 'bad'): ?><p class="oshibka oshibka--obshaya" role="alert" data-modal="err">Ссылка недействительна или устарела. Запросите новое письмо.</p><?php endif; ?>
             <?php if ($state === 'sent'): ?><div class="uspeh" data-modal="ok">Если такой адрес ждёт подтверждения, мы отправили на него письмо. Проверьте и папку «Спам».</div><?php endif; ?>
-            <p class="seryj">Не пришло письмо со ссылкой? Укажите почту, которую вы вводили при регистрации.</p>
+            <p class="seryj">Не пришло письмо со ссылкой? Укажите адрес почты, который нужно подтвердить.</p>
             <form class="forma forma--uzkaya" method="post" action="verify.php" novalidate>
                 <?= csrf_field() ?>
                 <?= $msg ? '<p class="oshibka oshibka--obshaya" role="alert" data-modal="err">' . e($msg) . '</p>' : '' ?>

@@ -53,7 +53,8 @@ GitHub Pages не выполняет PHP, поэтому сайт выгружа
 Что умеет:
   - Заявка без аккаунта (/zayavka.php): имя, телефон, согласие на ПДн; из калькулятора и со страницы дома параметры расчёта
     прикладываются к заявке (сумма пересчитывается на сервере). Заявки видны в админке (Заявки).
-  - Аккаунт клиента. Два пути: (а) клиент регистрируется сам (/register.php); (б) после согласия на сделку администратор в
+  - Аккаунт клиента. Два пути: (а) клиент регистрируется сам (/register.php) по номеру телефона и паролю, без почты и SMTP;
+    (б) после согласия на сделку администратор в
     заявке нажимает «Создать кабинет»: логин - телефон, пароль генерируется, показывается ОДИН раз вместе с готовым текстом
     сообщения. Менеджер передаёт его клиенту сам (звонок, мессенджер, почта); при первом входе пароль нужно сменить.
     Автоматическая отправка паролей на любые номера из заявок намеренно НЕ сделана: номер никто не подтверждал, это путь для спама
@@ -86,7 +87,7 @@ GitHub Pages не выполняет PHP, поэтому сайт выгружа
 Обновление существующей базы (тариф клиента, страница tarify.php):
   ALTER TABLE users ADD COLUMN tariff ENUM('free','vip') NOT NULL DEFAULT 'free' AFTER is_active;
 
-Обновление существующей базы (подтверждение почты при регистрации):
+Обновление существующей базы (подтверждение почты и хранение согласия):
   ALTER TABLE users ADD COLUMN email_verified_at DATETIME NULL AFTER is_active, ADD COLUMN email_token CHAR(64) NULL AFTER email_verified_at, ADD COLUMN email_token_expires DATETIME NULL AFTER email_token;
   ALTER TABLE users ADD COLUMN consent_at DATETIME NULL AFTER email_token_expires, ADD COLUMN consent_version VARCHAR(20) NULL AFTER consent_at;
   ALTER TABLE leads ADD COLUMN consent_version VARCHAR(20) NULL AFTER consent_at;   -- согласие в уже сохранённых заявках остаётся без версии текста
