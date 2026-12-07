@@ -4,3 +4,6 @@ serge-site/assets/uploads/*
 !serge-site/assets/uploads/.htaccess
 !serge-site/assets/uploads/.gitkeep
 ~$*
+
+# Кэш Python для локальных навыков
+__pycache__/
