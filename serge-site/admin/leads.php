@@ -25,7 +25,7 @@ adm_head('Заявки', 'leads');
     <td><?= h(dt_ru($l['created_at'])) ?></td>
     <td><?= h($l['name']) ?></td>
     <td><a href="tel:+<?= h($l['phone']) ?>"><?= h(fmt_phone($l['phone'])) ?></a></td>
-    <td><?= h($l['source']) ?><?= $p ? '<br><span class="melko-t">≈ ' . h(rub($p['total'])) . '</span>' : '' ?></td>
+    <td><?= h($l['source'] === 'service' ? 'Услуга специалиста' : $l['source']) ?><?= $p ? '<br><span class="melko-t">≈ ' . h(rub($p['total'])) . '</span>' : '' ?></td>
     <td><span class="st st--<?= h($l['status']) ?>"><?= h(lead_statuses()[$l['status']]) ?></span></td>
     <td><?= $l['uid'] ? '<a href="client.php?id=' . (int)$l['uid'] . '">есть</a>' : '—' ?></td>
 </tr>

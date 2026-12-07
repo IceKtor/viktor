@@ -352,7 +352,7 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 .nazad { display: inline-block; font-weight: 600; font-size: 14px; color: var(--seryj); margin-bottom: 22px; }
 .nazad:hover { color: var(--derevo); }
 .nenaiden { padding-top: 40px; padding-bottom: 40px; }
-.nenaiden .knopka { margin-top: 24px; }
+.nenaiden > .knopka, .stranica .vnutri > .seryj + .knopki { margin-top: 24px; }
 
 /* фильтры */
 .filtry {
@@ -391,7 +391,7 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 .zaglushka { margin-top: 28px; max-width: 640px; padding: 40px 36px; background: var(--sneg); border: 1px dashed var(--liniya); border-radius: 24px; }
 .zaglushka p { color: var(--seryj); margin: 10px 0 24px; }
 .zaglushka .knopki { display: flex; flex-wrap: wrap; gap: 12px; }
-.rez-ssylka { margin-top: 22px; }
+.rez-deistviya { margin-top: 22px; }
 
 /* текстовые ссылки подчёркиваем, чтобы они не отличались от текста только цветом (ТЗ 9.6) */
 .ssylka, .nazad, .primechanie a, .futer__kol a, .futer__niz a { text-decoration: underline; text-underline-offset: 3px; }
@@ -433,12 +433,11 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 .tablica { width: 100%; border-collapse: collapse; margin-bottom: 26px; }
 .tablica td { padding: 12px 0; border-bottom: 1px solid var(--liniya); font-size: 15px; }
 .tablica td:last-child { text-align: right; font-weight: 700; }
-.tablica td:first-child { color: var(--seryj); }
+.tablica td:first-child { color: var(--seryj); padding-inline-end: 12px; }
 
 /* калькулятор */
 .podskazka { margin-top: 22px; padding: 12px 18px; background: rgba(128,106,84,.12); border-left: 4px solid var(--derevo); border-radius: 8px; font-size: 14px; max-width: 620px; }
 .podskazka + .knopki, .podskazka + p, .podskazka + form, .podskazka + .forma { margin-top: 32px; }
-.vnutri--forma { padding-bottom: 56px; }
 .vnutri--forma .knopki { margin-top: 28px; }
 .vnutri--forma .knopki--forma { margin-top: 10px; }
 .calc { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 34px; align-items: start; }
@@ -470,7 +469,7 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 .rez-tablica { width: 100%; border-collapse: collapse; font-size: 14px; }
 .rez-tablica td { padding: 10px 0; border-top: 1px solid rgba(255,255,255,.12); }
 .rez-tablica td:last-child { text-align: right; font-weight: 700; white-space: nowrap; }
-.rez-tablica td:first-child { color: rgba(255,255,255,.65); }
+.rez-tablica td:first-child { color: rgba(255,255,255,.65); padding-inline-end: 12px; }
 .rez-tablica .rez-itog td { color: #fff; font-size: 16px; }
 .rez-ogovorka { margin-top: 20px; font-size: 12px; line-height: 1.5; color: rgba(255,255,255,.55); }
 .rez-data { margin-top: 12px; font-size: 12px; color: rgba(255,255,255,.55); }
@@ -491,7 +490,7 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 
 /* ======================= ПЛАНШЕТ ======================= */
 @media (max-width: 1024px) {
-    .vnutri { padding: 0 28px; }
+    .vnutri { padding-inline: 28px; }
     .gamburger { display: flex; }
     .tel, .shapka__knopka { display: none; }
 
@@ -527,13 +526,18 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
     .standart { grid-template-columns: repeat(2, 1fr); }
     .dom-stranica { grid-template-columns: 1fr; gap: 32px; }
     .calc { grid-template-columns: 1fr; }
+    .rezultat { scroll-margin-top: 88px; }
     .futer__setka { grid-template-columns: 1fr 1fr; }
 }
 
 /* ======================= ТЕЛЕФОН ======================= */
 @media (max-width: 640px) {
-    body { padding-bottom: 72px; }
-    .vnutri { padding: 0 20px; }
+    html:has(.nizpanel) {
+        --nizpanel-clearance: calc(84px + env(safe-area-inset-bottom));
+        scroll-padding-bottom: var(--nizpanel-clearance);
+    }
+    body:has(.nizpanel) { padding-bottom: var(--nizpanel-clearance); }
+    .vnutri { padding-inline: 20px; }
     .shapka__vnutri { height: 64px; }
     .menyu { top: 64px; padding: 16px 20px 40px; }
     .logo b { font-size: 21px; }
@@ -546,8 +550,9 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
     .cifry { gap: 26px; margin-top: 38px; }
     .cifry b { font-size: 26px; }
 
-    .blok { padding: 56px 0; }
-    h2 { font-size: 28px; }
+    .blok { padding: 48px 0; }
+    .blok--verh0 { padding-top: 0; }
+    h2, .h2--malenkij { font-size: 28px; }
     .golova { margin-bottom: 28px; }
     .golova .knopka { width: 100%; }
 
@@ -563,6 +568,7 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
     .shag.aktiv p { color: var(--seryj); }
     .standart { gap: 28px; }
     .st__foto { aspect-ratio: 16 / 10; }
+    .prizyv { padding: 40px 0; }
     .prizyv h3 { font-size: 22px; }
     .prizyv .knopka { width: 100%; }
 
@@ -570,7 +576,8 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
     .procent { font-size: 48px; }
     .panel__pravo { text-align: left; }
 
-    .stranica { padding: 100px 0 56px; }
+    .stranica { padding: 96px 0 48px; }
+    .nenaiden { padding-block: 0; }
     .zag-stranicy { font-size: 32px; }
     .zag-stranicy--dom { font-size: 28px; }
     .seryj--shirokij { font-size: 16px; }
@@ -578,12 +585,14 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
     .dom-cena { font-size: 28px; }
     .karusel__strelka { width: 40px; height: 40px; margin-top: -20px; }
 
+    .calc { gap: 24px; margin-top: 24px; }
     .forma, .rezultat { padding: 22px 18px; border-radius: 20px; }
     .rez-summa { font-size: 36px; }
     .knopki--forma .knopka { width: 100%; }
 
-    .futer__setka { grid-template-columns: 1fr; gap: 26px; }
-    .futer__niz { flex-direction: column; gap: 6px; }
+    .futer { padding: 48px 0 24px; }
+    .futer__setka { grid-template-columns: 1fr; gap: 24px; }
+    .futer__niz { flex-direction: column; gap: 10px; margin-top: 32px; }
 
     .nizpanel {
         display: flex;
@@ -602,7 +611,7 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 
 /* совсем маленькие телефоны */
 @media (max-width: 380px) {
-    .vnutri { padding: 0 16px; }
+    .vnutri { padding-inline: 16px; }
     .pervyj h1 { font-size: 34px; }
     h2 { font-size: 25px; }
     .rez-summa { font-size: 30px; }
@@ -676,6 +685,7 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 .princip { background: var(--sneg); border: 1px solid var(--liniya); border-radius: 20px; padding: 24px; }
 .princip i { display: block; font-style: normal; font-weight: 700; font-size: 13px; color: var(--derevo); margin-bottom: 22px; }
 .princip h3 { margin-bottom: 8px; font-size: 18px; }
+.princip .h3 { margin-bottom: 12px; }
 .princip p { color: var(--seryj); font-size: 14px; }
 .komanda { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .chelovek { display: flex; flex-direction: column; gap: 4px; background: var(--sneg); border: 1px solid var(--liniya); border-radius: 20px; padding: 24px; }
@@ -705,6 +715,7 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 .statya-karta__tekst p { color: var(--seryj); font-size: 14px; }
 .statya-karta .ssylka { margin-top: auto; }
 .statya .statya__meta { margin-bottom: 4px; }
+.statya > .melko + .melko { margin-top: 12px; }
 .statya__lid { font-size: 20px; color: var(--seryj); margin-bottom: 30px; }
 .statya__oblozhka { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 24px; margin-bottom: 36px; }
 .statya__tekst { font-size: 18px; line-height: 1.7; margin-bottom: 40px; }
@@ -720,7 +731,7 @@ h3, .h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
     .stati { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 640px) {
-    .blok--vnutr { padding: 60px 0; }
+    .blok--vnutr { padding: 48px 0; }
     .etapy { margin-top: 32px; }
     .etapy::before { left: 19px; }
     .etapy__punkt { gap: 14px; padding-bottom: 14px; }
@@ -846,10 +857,12 @@ a:hover .strelka { transform: translateX(4px); }
     .cifry > div + div { padding-left: 40px; border-left: 1px solid rgba(255,255,255,.18); }
 }
 /* «Другие проекты» на странице дома отделены от характеристик воздухом и тонкой линией */
-.blok--drugie { padding-top: 0; }
-.blok--drugie .vnutri::before { content: ''; display: block; border-top: 1px solid var(--tonkaya); margin-bottom: 72px; }
-.stranica + .blok--drugie, .stranica .blok--drugie { margin-top: 72px; }
-@media (max-width: 640px) { .blok--drugie .vnutri::before { margin-bottom: 44px; } .stranica .blok--drugie { margin-top: 44px; } }
+.stranica .blok--drugie { padding-block: 0; margin-top: 56px; }
+.blok--drugie .vnutri::before { content: ''; display: block; border-top: 1px solid var(--tonkaya); margin-bottom: 40px; }
+@media (max-width: 640px) {
+    .stranica .blok--drugie { margin-top: 32px; }
+    .blok--drugie .vnutri::before { margin-bottom: 24px; }
+}
 
 /* =================== аккаунты: вход, регистрация, заявка, личный кабинет =================== */
 .vhod { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid currentColor; color: inherit; opacity: .85; transition: background .25s, color .25s, border-color .25s, opacity .25s; }
@@ -874,10 +887,11 @@ a:hover .strelka { transform: translateX(4px); }
 .vspom .melko { max-width: 560px; }
 .uspeh { margin-top: 22px; padding: 12px 18px; background: rgba(63,125,88,.12); border-left: 4px solid var(--zelenyj); border-radius: 8px; font-size: 14px; max-width: 620px; }
 .lovushka { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.futer__ssylka { margin-left: 10px; text-decoration: underline; text-underline-offset: 3px; }
+.futer__ssylka { text-decoration: underline; text-underline-offset: 3px; }
 code { font-family: 'Courier New', monospace; background: rgba(17,18,17,.06); padding: 1px 6px; border-radius: 4px; font-size: .92em; }
 
 .cab-golova { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.cab-golova + .seryj { margin-top: 16px; }
 .cab-deistviya { display: flex; gap: 10px; flex-wrap: wrap; }
 .cab-deistviya .knopka { padding: 10px 20px; font-size: 14px; }
 .cab-zag { margin: 48px 0 20px; }
@@ -899,6 +913,7 @@ code { font-family: 'Courier New', monospace; background: rgba(17,18,17,.06); pa
     .menyu__vhod { display: block; font-size: 22px; font-weight: 600; padding: 18px 0; border-bottom: 1px solid var(--liniya); }
 }
 @media (max-width: 640px) {
+    .cab-zag { margin-block: 32px 16px; }
     .cab-nazvanie { font-size: 21px; }
     .lenta__zapis { flex-direction: column; }
     .lenta__foto { width: 100%; height: auto; aspect-ratio: 4 / 3; }
@@ -913,8 +928,9 @@ code { font-family: 'Courier New', monospace; background: rgba(17,18,17,.06); pa
 .princip--vip .tarif__cena { color: #fff; }
 .tarif__spisok { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 14px; }
 .tarif__spisok li::before { content: "– "; }
-@media (max-width: 720px) { .tarify { grid-template-columns: 1fr; } }
-.tarif__note { margin: 14px 0 28px; }
+@media (min-width: 960px) { .tarify--services { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 720px) { .tarify { grid-template-columns: 1fr; margin-block: 20px 24px; } }
+.tarif__note { margin-top: 20px; }
 
 /* модальные окна */
 [data-modal][hidden] { display: none !important; }
@@ -930,7 +946,7 @@ code { font-family: 'Courier New', monospace; background: rgba(17,18,17,.06); pa
 .modal__knopki { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
 body.modal-otkryto { overflow: hidden; }
 @media (max-width: 520px) { .modal__okno { padding: 26px 20px 20px; border-radius: 20px; } .modal__knopki .knopka { flex: 1; } }
-.princip h3 + .tarif__spisok { margin-top: 14px; }
+.princip h2 + .tarif__spisok, .princip h3 + .tarif__spisok { margin-top: 14px; }
 
 /* =====================================================================
    ЕДИНАЯ СИСТЕМА: скругления в два размера, одна толщина линий, одинаковые поля и кнопки.
@@ -1032,7 +1048,10 @@ html[data-theme="dark"] .tema .tema__solnce { display: block; }
 .naverh { position: fixed; right: 24px; bottom: 24px; z-index: 40; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--tonkaya); background: var(--sneg); color: var(--tekst); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 10px 30px -12px rgba(0,0,0,.35); opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .25s, transform .25s, visibility .25s, background .25s; }
 .naverh.vidno { opacity: 1; visibility: visible; transform: none; }
 .naverh:hover, .naverh:focus-visible { background: var(--knopka-fon); color: var(--knopka-tekst); }
-@media (max-width: 640px) { .naverh { right: 16px; bottom: 88px; width: 44px; height: 44px; } }   /* над нижней панелью «Позвонить / Рассчитать» */
+@media (max-width: 640px) {
+    .naverh { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 44px; height: 44px; }
+    body:has(.nizpanel) .naverh { bottom: calc(88px + env(safe-area-inset-bottom)); }
+}
 @media (prefers-reduced-motion: reduce) { .naverh { transition: none; } html { scroll-behavior: auto; } }
 @media print { .naverh, .tema { display: none; } }
 

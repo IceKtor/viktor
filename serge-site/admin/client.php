@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/admin_ui.php';
+require_once __DIR__ . '/../includes/admin_object_progress.php';
 $id = get_int('id');
 $u = $id ? db_row("SELECT * FROM users WHERE id = ? AND role = 'client'", array($id)) : null;
 if ($id && !$u) { http_response_code(404); adm_head('Клиент не найден', 'clients'); echo '<p><a href="clients.php">← К клиентам</a></p>'; adm_foot(); exit; }
@@ -48,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         db_exec('UPDATE users SET tariff = ? WHERE id = ?', array($u['tariff'] === 'vip' ? 'free' : 'vip', $id));
         audit('client_tariff', 'user', $id);
         if ($u['tariff'] !== 'vip' && $u['email'] && MAIL_ENABLED) notify_vip($u['email'], $u['name']);
-        adm_back('client.php?id=' . $id, 'ok', $u['tariff'] === 'vip' ? 'Тариф: базовый' : 'Тариф: сопровождение');
+        adm_back('client.php?id=' . $id, 'ok', $u['tariff'] === 'vip' ? 'Сопровождение отключено' : 'Сопровождение подключено');
     } elseif ($u && $do === 'delete') {
         db_exec('DELETE FROM users WHERE id = ?', array($id));
         audit('client_delete', 'user', $id, $u['name']);
@@ -80,7 +81,7 @@ adm_cred_show();
         <dt>Создан</dt><dd><?= h(dt_ru($u['created_at'])) ?> (<?= $u['created_via'] === 'self' ? 'зарегистрировался сам' : 'создан администратором' ?>)</dd>
         <dt>Последний вход</dt><dd><?= h(dt_ru($u['last_login_at'])) ?></dd>
         <dt>Пароль</dt><dd><?= $u['must_change_password'] ? 'выдан администратором, клиент ещё не сменил' : 'задан клиентом' ?></dd>
-        <dt>Тариф</dt><dd><?= $u['tariff'] === 'vip' ? 'сопровождение (платные услуги)' : 'базовый' ?></dd>
+        <dt>Сопровождение</dt><dd><?= $u['tariff'] === 'vip' ? 'подключено' : 'не подключено' ?></dd>
         <dt>Состояние</dt><dd><?= $u['is_active'] ? 'доступ включён' : 'доступ отключён' ?></dd>
     </dl>
     <div class="adm-actions" style="margin-top:14px">
@@ -91,12 +92,43 @@ adm_cred_show();
         <form method="post" data-confirm="Удалить клиента и все его объекты? Это нельзя отменить."><?= csrf_field() ?><input type="hidden" name="do" value="delete"><button class="knopka knopka--ramka adm-danger" type="submit">Удалить</button></form>
     </div>
 </section>
-<section class="adm-card">
+<section class="adm-card" id="construction">
     <h2>Объекты строительства</h2>
-    <?php if ($objs): ?><div class="adm-scroll"><table class="atab"><tr><th>Код</th><th>Название</th><th>Статус</th><th>Готовность</th></tr>
-    <?php foreach ($objs as $o): ?><tr><td><a href="object.php?id=<?= (int)$o['id'] ?>"><?= h($o['code']) ?></a></td><td><?= h($o['title']) ?></td><td><span class="st st--<?= h($o['status']) ?>"><?= h(object_statuses()[$o['status']]) ?></span></td><td><?= (int)$o['progress'] ?>%</td></tr><?php endforeach; ?></table></div>
-    <?php else: ?><p class="seryj">Объектов пока нет.</p><?php endif; ?>
+    <?php if ($objs):
+        $stages = array_filter(repo_stages(), function ($stage) { return isset($stage['id']); });
+        foreach ($objs as $o) adm_object_progress($o, $stages, 'client', $id);
+    else: ?><p class="seryj">Объектов пока нет. Добавьте объект по договору, чтобы клиент видел ход строительства в кабинете.</p><?php endif; ?>
     <p><a class="knopka knopka--ramka" href="object.php?user_id=<?= $id ?>">+ Добавить объект</a></p>
 </section>
-<?php if ($leads): ?><section class="adm-card"><h2>Заявки клиента</h2><ul><?php foreach ($leads as $l): ?><li><a class="ssylka" href="lead.php?id=<?= (int)$l['id'] ?>">№ <?= (int)$l['id'] ?></a> — <?= h(dt_ru($l['created_at'])) ?>, <?= h($l['source']) ?>, <?= h(lead_statuses()[$l['status']]) ?></li><?php endforeach; ?></ul></section><?php endif; ?>
+<section class="adm-card" id="client-leads">
+    <h2>Заявки клиента</h2>
+    <?php if ($leads): ?>
+    <ul class="adm-records">
+        <?php foreach ($leads as $l): ?>
+        <li class="adm-record">
+            <div class="adm-record__meta">
+                <b>Заявка № <?= (int)$l['id'] ?></b>
+                <span class="melko-t"><?= h(dt_ru($l['created_at'])) ?></span>
+                <span class="st st--<?= h($l['status']) ?>"><?= h(lead_statuses()[$l['status']]) ?></span>
+            </div>
+            <form class="adm-actions" method="post" action="lead.php?id=<?= (int)$l['id'] ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="do" value="save_status">
+                <input type="hidden" name="client_id" value="<?= $id ?>">
+                <select name="status" aria-label="Статус заявки № <?= (int)$l['id'] ?>">
+                    <?php foreach (lead_statuses() as $key => $label): ?>
+                    <option value="<?= h($key) ?>"<?= $key === $l['status'] ? ' selected' : '' ?>><?= h($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button class="knopka knopka--ramka" type="submit">Сохранить статус</button>
+                <a class="ssylka" href="lead.php?id=<?= (int)$l['id'] ?>">Открыть заявку</a>
+            </form>
+        </li>
+        <?php endforeach; ?>
+    </ul>
+    <?php else: ?><p>К этому клиенту пока не привязано заявок.</p><?php endif; ?>
+    <?php if ($u['phone']): ?>
+    <p><a class="ssylka" href="leads.php?q=<?= urlencode($u['phone']) ?>">Найти заявки по телефону клиента</a></p>
+    <?php endif; ?>
+</section>
 <?php endif; adm_foot();

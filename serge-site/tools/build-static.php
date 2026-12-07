@@ -23,7 +23,7 @@ function render($root, $file, $id = null) {
 function fix($s) {
     $s = preg_replace('~house\.php\?id=([A-Za-z0-9_-]+)~', 'house-$1.html', $s);
     $s = preg_replace('~statya\.php\?id=([A-Za-z0-9_-]+)~', 'statya-$1.html', $s);
-    return preg_replace('~\b(index|catalog|calculator|stroitelstvo|company|zhurnal|404)\.php\b~', '$1.html', $s);
+    return preg_replace('~\b(index|catalog|calculator|stroitelstvo|company|zhurnal|tarify|partners|404)\.php\b~', '$1.html', $s);
 }
 
 rrmdir($out);
@@ -39,8 +39,8 @@ foreach (glob($out . '/assets/js/*.js') as $f) file_put_contents($f, fix(file_ge
 
 $houses = json_decode(file_get_contents($root . '/data/houses.json'), true);
 if (isset($houses['houses'])) $houses = $houses['houses'];
-$pages = array('index', 'catalog', 'calculator', 'stroitelstvo', 'company', 'zhurnal', 'tarify', '404');
-$urls = array('', 'catalog.html', 'calculator.html', 'stroitelstvo.html', 'company.html', 'zhurnal.html');
+$pages = array('index', 'catalog', 'calculator', 'stroitelstvo', 'company', 'zhurnal', 'tarify', 'partners', '404');
+$urls = array('', 'catalog.html', 'calculator.html', 'stroitelstvo.html', 'company.html', 'zhurnal.html', 'tarify.html', 'partners.html');
 foreach ($pages as $p) file_put_contents("$out/$p.html", fix(render($root, "$p.php")));
 foreach ($houses as $h) {
     file_put_contents("$out/house-{$h['id']}.html", fix(render($root, 'house.php', $h['id'])));

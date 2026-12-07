@@ -4,7 +4,7 @@ require_once __DIR__ . '/../includes/admin_ui.php';
 $id = get_int('id');
 $o = $id ? db_row('SELECT * FROM objects WHERE id = ?', array($id)) : null;
 if ($id && !$o) { http_response_code(404); adm_head('Объект не найден', 'objects'); echo '<p><a href="objects.php">← К объектам</a></p>'; adm_foot(); exit; }
-$stages = repo_stages();
+$stages = array_values(array_filter(repo_stages(), function ($stage) { return isset($stage['id']); }));
 $stageOpts = array('' => '— не выбран —'); foreach ($stages as $s) $stageOpts[$s['id']] = $s['title'];
 $clients = db_all("SELECT id, name, phone FROM users WHERE role = 'client' ORDER BY name");
 $clientOpts = array('' => '— выберите клиента —'); foreach ($clients as $c) $clientOpts[$c['id']] = $c['name'] . ($c['phone'] ? ' · ' . fmt_phone($c['phone']) : '');
@@ -60,25 +60,69 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($o && $do === 'update_add') {
         $text = post('text'); $sid = post('stage_id') !== '' ? post_int('stage_id') : null;
+        if ($text === '' || mb_strlen($text) > 2000) adm_back('object.php?id=' . $id, 'err', 'Напишите текст новости до 2000 символов');
         list($photo, $perr) = upload_image('photo', 'objects');
-        if ($text === '') adm_back('object.php?id=' . $id, 'err', 'Напишите текст новости');
         if ($sid && !isset($stageOpts[$sid])) $sid = null;
         if ($perr) adm_back('object.php?id=' . $id, 'err', $perr);
         db_insert('INSERT INTO object_updates (object_id, stage_id, text, photo, is_visible, created_at) VALUES (?, ?, ?, ?, 1, NOW())', array($id, $sid, $text, $photo));
-        if (post('set_stage') && $sid) obj_move($id, $sid, $stages, false);
+        $moveStage = post('set_stage') && $sid && $o['status'] !== 'done' && (int)$o['current_stage_id'] !== $sid;
+        if ($moveStage) obj_move($id, $sid, $stages, false);
         if (post('notify')) obj_notify($id, $text);
         audit('object_update', 'object', $id);
-        adm_back('object.php?id=' . $id, 'ok', 'Новость добавлена' . (post('set_stage') && $sid ? ', этап объекта обновлён' : ''));
-    } elseif ($o && $do === 'quick_stage') {
-        $sid = post_int('stage_id'); $ret = post_int('lead') ? 'lead.php?id=' . post_int('lead') : 'object.php?id=' . $id;
-        if (!isset($stageOpts[$sid])) adm_back($ret, 'err', 'Выберите этап');
-        if ((int)$o['current_stage_id'] === $sid) adm_back($ret, 'info', 'Этот этап уже текущий');
-        obj_move($id, $sid, $stages);
-        db_insert('INSERT INTO object_updates (object_id, stage_id, text, photo, is_visible, created_at) VALUES (?, ?, ?, NULL, 1, NOW())', array($id, $sid, 'Начат этап «' . $stageOpts[$sid] . '»'));
-        audit('object_stage', 'object', $id, $stageOpts[$sid]);
-        adm_back($ret, 'ok', 'Этап обновлён, клиент увидит его в кабинете');
+        adm_back('object.php?id=' . $id, 'ok', 'Новость добавлена' . ($moveStage ? ', этап объекта обновлён' : ''));
+    } elseif ($o && $do === 'quick_progress') {
+        $ret = 'object.php?id=' . $id;
+        $contextId = post_int('context_id');
+        if (post('context') === 'client' && $contextId === (int)$o['user_id']) {
+            $ret = 'client.php?id=' . $contextId . '#construction';
+        } elseif (post('context') === 'lead' && db_val('SELECT id FROM leads WHERE id = ? AND user_id = ?', array($contextId, $o['user_id']))) {
+            $ret = 'lead.php?id=' . $contextId . '#construction';
+        }
+        $stageInput = post('stage_id');
+        $progressInput = post('progress');
+        if ($stageInput !== '' && (!ctype_digit($stageInput) || !isset($stageOpts[(int)$stageInput]))) {
+            adm_back($ret, 'err', 'Выберите этап из списка');
+        }
+        if ($progressInput !== '' && (!ctype_digit($progressInput) || (int)$progressInput > 100)) {
+            adm_back($ret, 'err', 'Укажите готовность целым числом от 0 до 100');
+        }
+
+        $pdo = db();
+        $pdo->beginTransaction();
+        try {
+            $current = db_row('SELECT user_id, status, current_stage_id, progress FROM objects WHERE id = ? FOR UPDATE', array($id));
+            if (!$current || (int)$current['user_id'] !== (int)$o['user_id'] || $current['status'] === 'done') {
+                $pdo->rollBack();
+                adm_back($ret, 'err', 'Объект изменился или уже сдан. Обновите страницу.');
+            }
+            $stage = $stageInput === '' ? $current['current_stage_id'] : (int)$stageInput;
+            $stageMoved = (int)$stage !== (int)$current['current_stage_id'];
+            $progress = $progressInput === ''
+                ? ($stageMoved ? obj_progress($stage, $stages) : (int)$current['progress'])
+                : (int)$progressInput;
+            if (!$stageMoved && $progress === (int)$current['progress']) {
+                $pdo->rollBack();
+                adm_back($ret, 'info', 'Этап и готовность уже актуальны');
+            }
+            $status = $current['status'] === 'design' && $stageMoved ? 'building' : $current['status'];
+            db_exec('UPDATE objects SET current_stage_id = ?, progress = ?, status = ? WHERE id = ?', array($stage, $progress, $status, $id));
+            $line = $stageMoved ? 'Текущий этап: «' . $stageOpts[$stage] . '». ' : '';
+            $line .= 'Готовность: ' . $progress . '%.';
+            db_insert('INSERT INTO object_updates (object_id, stage_id, text, photo, is_visible, created_at) VALUES (?, ?, ?, NULL, 1, NOW())', array($id, $stage, $line));
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
+        }
+        audit('object_progress', 'object', $id, $line);
+        if ($stageMoved) obj_notify($id, $line);
+        adm_back($ret, 'ok', 'Ход работ обновлён. Клиент увидит изменения в кабинете.');
     } elseif ($o && $do === 'update_toggle') {
-        db_exec('UPDATE object_updates SET is_visible = 1 - is_visible WHERE id = ? AND object_id = ?', array(post_int('uid'), $id)); adm_back('object.php?id=' . $id, 'ok', 'Готово');
+        $uid = post_int('uid');
+        $changed = db_exec('UPDATE object_updates SET is_visible = 1 - is_visible WHERE id = ? AND object_id = ?', array($uid, $id));
+        if (!$changed) adm_back('object.php?id=' . $id . '#updates', 'err', 'Новость не найдена');
+        $visible = db_val('SELECT is_visible FROM object_updates WHERE id = ? AND object_id = ?', array($uid, $id));
+        adm_back('object.php?id=' . $id . '#updates', 'ok', $visible ? 'Новость снова видна клиенту' : 'Новость скрыта от клиента');
     } elseif ($o && $do === 'update_delete') {
         db_exec('DELETE FROM object_updates WHERE id = ? AND object_id = ?', array(post_int('uid'), $id)); adm_back('object.php?id=' . $id, 'ok', 'Новость удалена');
     } elseif ($o && $do === 'delete') {
@@ -109,7 +153,7 @@ adm_head($o ? 'Объект ' . $o['code'] : 'Новый объект', 'objects
     </form>
 </section>
 <?php if ($o): $ups = db_all('SELECT u.*, s.title AS st FROM object_updates u LEFT JOIN stages s ON s.id = u.stage_id WHERE u.object_id = ? ORDER BY u.created_at DESC, u.id DESC', array($id)); ?>
-<section class="adm-card">
+<section class="adm-card" id="updates">
     <h2>Новости объекта (видны клиенту)</h2>
     <form class="adm-form" method="post" enctype="multipart/form-data">
         <?= csrf_field() ?><input type="hidden" name="do" value="update_add">
@@ -118,16 +162,39 @@ adm_head($o ? 'Объект ' . $o['code'] : 'Новый объект', 'objects
             <?= fld('stage_id', 'Этап', $o['current_stage_id'], array('type' => 'select', 'opts' => $stageOpts)) ?>
             <div class="pole"><label for="photo">Фото (JPG, PNG, WebP до 5 МБ)</label><input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp"></div>
         </div>
-        <?= chk('set_stage', 'Сделать выбранный этап текущим и пересчитать готовность', 0) ?>
-        <?= chk('notify', 'Отправить клиенту письмом', 0) ?>
+        <?php if ($o['status'] !== 'done'): ?><?= chk('set_stage', 'Сделать выбранный этап текущим и пересчитать готовность', 0) ?><?php endif; ?>
+        <?php if (MAIL_ENABLED): ?><?= chk('notify', 'Отправить клиенту письмом', 0) ?><?php endif; ?>
         <div class="adm-actions"><button class="knopka knopka--derevo" type="submit">Опубликовать</button></div>
     </form>
-    <?php if ($ups): ?><div class="adm-scroll" style="margin-top:16px"><table class="atab"><tr><th>Дата</th><th>Этап</th><th>Текст</th><th></th></tr>
-    <?php foreach ($ups as $up): ?><tr><td><?= h(dt_ru($up['created_at'])) ?></td><td><?= h($up['st'] ?: '—') ?></td>
-        <td><?= nl2br(h($up['text'])) ?><?= $up['photo'] ? '<br><a href="../' . h($up['photo']) . '" target="_blank" rel="noopener">фото</a>' : '' ?></td>
-        <td class="adm-actions"><form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="update_toggle"><input type="hidden" name="uid" value="<?= (int)$up['id'] ?>"><button class="knopka knopka--ramka" type="submit"><?= $up['is_visible'] ? 'Скрыть' : 'Показать' ?></button></form>
-        <form method="post" data-confirm="Удалить новость?"><?= csrf_field() ?><input type="hidden" name="do" value="update_delete"><input type="hidden" name="uid" value="<?= (int)$up['id'] ?>"><button class="knopka knopka--ramka adm-danger" type="submit">Удалить</button></form></td></tr>
-    <?php endforeach; ?></table></div><?php endif; ?>
+    <?php if ($ups): ?>
+    <ul class="adm-records">
+        <?php foreach ($ups as $up): ?>
+        <li class="adm-record">
+            <div class="adm-record__meta">
+                <span class="melko-t"><?= h(dt_ru($up['created_at'])) ?></span>
+                <?php if ($up['st']): ?><span class="melko-t"><?= h($up['st']) ?></span><?php endif; ?>
+                <?php if (!$up['is_visible']): ?><span class="st">Скрыта</span><?php endif; ?>
+            </div>
+            <p><?= nl2br(h($up['text'])) ?></p>
+            <div class="adm-actions">
+                <?php if ($up['photo']): ?><a class="ssylka" href="../<?= h($up['photo']) ?>" target="_blank" rel="noopener">Открыть фото</a><?php endif; ?>
+                <form method="post">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="do" value="update_toggle">
+                    <input type="hidden" name="uid" value="<?= (int)$up['id'] ?>">
+                    <button class="knopka knopka--ramka" type="submit"><?= $up['is_visible'] ? 'Скрыть' : 'Показать' ?></button>
+                </form>
+                <form method="post" data-confirm="Удалить новость?">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="do" value="update_delete">
+                    <input type="hidden" name="uid" value="<?= (int)$up['id'] ?>">
+                    <button class="knopka knopka--ramka adm-danger" type="submit">Удалить</button>
+                </form>
+            </div>
+        </li>
+        <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
 </section>
 <form method="post" data-confirm="Удалить объект вместе с новостями?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><button class="knopka knopka--ramka adm-danger" type="submit">Удалить объект</button></form>
 <?php endif; adm_foot();

@@ -180,11 +180,12 @@
         html += '<p class="rez-ogovorka">Расчёт предварительный и не является сметой или публичной офертой. Точная стоимость определяется после проектирования и осмотра участка.</p>';
         // если на сайте включены заявки (PHP + база), предлагаем отправить расчёт менеджеру
         var zayavka = forma.getAttribute('data-zayavka');
+        html += '<div class="knopki rez-deistviya">';
         if (zayavka) {
             var q = polya.map(function (p) { return p + '=' + encodeURIComponent(document.getElementById(p).value); }).join('&');
-            html += '<a class="knopka knopka--derevo rez-ssylka" href="' + zayavka + '?' + q + '">Получить точный расчёт</a> ';
+            html += '<a class="knopka knopka--derevo" href="' + zayavka + '?' + q + '">Получить точный расчёт</a>';
         }
-        html += '<a class="knopka knopka--kontur rez-ssylka" href="catalog.php">Сравнить с другими проектами</a>';
+        html += '<a class="knopka knopka--kontur" href="catalog.php">Сравнить с другими проектами</a></div>';
 
         rezultat.innerHTML = html;
         rezultat.hidden = false;

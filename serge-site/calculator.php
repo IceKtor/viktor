@@ -2,6 +2,7 @@
 $page_title = 'Калькулятор стоимости дома — СЭРГЭ';
 $page_desc = 'Рассчитайте предварительную стоимость дома по площади, этажности, материалу стен и типу фундамента без перезагрузки страницы.';
 $active = 'calc';
+$hide_mobile_actions = true;
 $crumbs = array(array('Главная', 'index.php'), array('Калькулятор стоимости', 'calculator.php'));
 require_once 'includes/header.php';
 $scripts = array('calc.js');

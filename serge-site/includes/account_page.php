@@ -2,6 +2,7 @@
 // Общая «шапка» страниц личного кабинета: проверяет, что кабинеты включены, и подключает auth.php.
 // Перед подключением можно задать $page_title; страница будет закрыта от поисковиков.
 $noindex = true;
+$hide_mobile_actions = true;
 if (!headers_sent()) { header('X-Frame-Options: DENY'); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex'); }
 require_once __DIR__ . '/functions.php';
 if (!ACCOUNTS_ENABLED || !repo_db_ok()) {

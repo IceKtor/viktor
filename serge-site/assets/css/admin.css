@@ -18,6 +18,10 @@ body.adm { background: #ECEAE3; padding: 0; }
 .adm-main .uspeh, .adm-main .podskazka, .adm-main .oshibka--obshaya { max-width: none; margin: 0 0 18px; }
 
 .adm-card { background: var(--sneg); border: 1px solid var(--tonkaya); border-radius: 16px; padding: 24px 28px; margin-bottom: 22px; }
+.adm-card[id] { scroll-margin-top: 72px; }
+.adm-obj { margin-bottom: 18px; padding: 16px; border: 1px solid var(--tonkaya); border-radius: 12px; }
+.adm-obj > p { margin: 0 0 12px; }
+.adm-obj > p:last-child { margin-bottom: 0; }
 .adm-card > h2, .adm-card > h3 { margin: 0 0 16px; }
 .adm-form.adm-card > h2, .adm-form.adm-card > h3 { margin: 0 0 2px; }
 .adm-card > p { margin: 0 0 16px; font-size: 15px; line-height: 1.6; }
@@ -51,6 +55,10 @@ body.adm { background: #ECEAE3; padding: 0; }
 .atab a { color: var(--derevo-temn); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .atab input[type=text], .atab input[type=number], .atab input[type=date], .atab select { width: 100%; padding: 8px 10px; border: 1px solid var(--tonkaya); border-radius: 8px; background: #fff; font: inherit; }
 .adm-scroll { overflow-x: auto; }
+.adm-records { list-style: none; margin: 16px 0; padding: 0; }
+.adm-record { border-top: 1px solid var(--tonkaya); padding: 12px 0; overflow-wrap: anywhere; }
+.adm-record__meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 8px; }
+.adm-record select { max-width: 100%; padding: 8px 10px; color: var(--tekst); background: var(--sneg); border: 1px solid var(--tonkaya); border-radius: 8px; }
 .st { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: rgba(17,18,17,.08); white-space: nowrap; }
 .st--new { background: rgba(179,38,30,.14); color: #8c1d17; }
 .st--in_work { background: rgba(128,106,84,.2); color: var(--derevo-temn); }

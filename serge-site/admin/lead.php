@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/admin_ui.php';
+require_once __DIR__ . '/../includes/admin_object_progress.php';
 $id = get_int('id');
 $l = db_row('SELECT * FROM leads WHERE id = ?', array($id));
 if (!$l) { http_response_code(404); adm_head('Заявка не найдена', 'leads'); echo '<p><a href="leads.php">← К заявкам</a></p>'; adm_foot(); exit; }
@@ -7,12 +8,24 @@ if (!$l) { http_response_code(404); adm_head('Заявка не найдена',
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     adm_post_guard();
     $do = post('do');
-    if ($do === 'save') {
-        $st = post('status'); if (!isset(lead_statuses()[$st])) $st = $l['status'];
-        db_exec('UPDATE leads SET status = ?, admin_note = ?, updated_at = NOW() WHERE id = ?', array($st, post('admin_note') ?: null, $id));
+    if ($do === 'save' || $do === 'save_status') {
+        $ret = 'lead.php?id=' . $id;
+        $st = post('status');
+        if ($do === 'save_status') {
+            $clientId = post_int('client_id');
+            if (!$clientId || $clientId !== (int)$l['user_id']) adm_back($ret, 'err', 'Привязка заявки изменилась');
+            $ret = 'client.php?id=' . $clientId . '#client-leads';
+            if (!isset(lead_statuses()[$st])) adm_back($ret, 'err', 'Выберите статус заявки');
+            if ($st === $l['status']) adm_back($ret, 'info', 'У заявки уже этот статус');
+            $updated = db_exec('UPDATE leads SET status = ?, updated_at = NOW() WHERE id = ? AND user_id = ? AND status = ?', array($st, $id, $clientId, $l['status']));
+            if (!$updated) adm_back($ret, 'err', 'Заявка изменилась. Проверьте её текущий статус.');
+        } else {
+            if (!isset(lead_statuses()[$st])) $st = $l['status'];
+            db_exec('UPDATE leads SET status = ?, admin_note = ?, updated_at = NOW() WHERE id = ?', array($st, post('admin_note') ?: null, $id));
+        }
         audit('lead_save', 'lead', $id, 'статус: ' . $st);
         if ($st !== $l['status'] && $l['email'] && MAIL_ENABLED) notify_lead_status($l['email'], $l['name'], $id, $st);
-        adm_back('lead.php?id=' . $id, 'ok', 'Сохранено');
+        adm_back($ret, 'ok', 'Заявка сохранена');
     } elseif ($do === 'make_account') {
         if ($l['user_id']) adm_back('lead.php?id=' . $id, 'info', 'Заявка уже привязана к клиенту');
         $user = db_row("SELECT * FROM users WHERE phone = ? AND role = 'client'", array($l['phone']));
@@ -57,7 +70,7 @@ $rates = repo_rates();
 adm_head('Заявка № ' . $id, 'leads');
 adm_cred_show();
 ?>
-<p><a href="leads.php">← К заявкам</a></p>
+<p><a href="leads.php">← К заявкам</a><?php if ($user): ?> · <a href="client.php?id=<?= (int)$user['id'] ?>">Карточка клиента</a><?php endif; ?></p>
 <div class="adm-grid adm-grid--2">
 <section class="adm-card">
     <h2>Заявка</h2>
@@ -66,7 +79,7 @@ adm_cred_show();
         <dt>Имя</dt><dd><?= h($l['name']) ?></dd>
         <dt>Телефон</dt><dd><a href="tel:+<?= h($l['phone']) ?>"><?= h(fmt_phone($l['phone'])) ?></a></dd>
         <dt>Почта</dt><dd><?= $l['email'] ? '<a href="mailto:' . h($l['email']) . '">' . h($l['email']) . '</a>' : '—' ?></dd>
-        <dt>Источник</dt><dd><?= h($l['source']) ?></dd>
+        <dt>Источник</dt><dd><?= h($l['source'] === 'service' ? 'Услуга специалиста' : $l['source']) ?></dd>
         <dt>Сообщение</dt><dd><?= $l['message'] ? nl2br(h($l['message'])) : '—' ?></dd>
         <dt>Согласие на ПДн</dt><dd><?= h(dt_ru($l['consent_at'])) ?></dd>
         <?php if ($p): ?>
@@ -105,19 +118,13 @@ adm_cred_show();
     $objs = db_all('SELECT * FROM objects WHERE user_id = ? ORDER BY created_at DESC', array($user['id']));
     $stg = array_filter(repo_stages(), function ($s) { return isset($s['id']); });
 ?>
-<section class="adm-card">
+<section class="adm-card" id="construction">
     <h2>Ход строительства</h2>
     <?php if (!$objs): ?>
         <p>У клиента ещё нет объекта, поэтому в кабинете нет хода строительства. Создайте объект: клиент и проект подставятся из заявки.</p>
-    <?php else: foreach ($objs as $o): ?>
-        <div class="adm-obj">
-            <p><a class="ssylka" href="object.php?id=<?= (int)$o['id'] ?>"><b><?= h($o['code']) ?></b> · <?= h($o['title']) ?></a> — <?= h(object_statuses()[$o['status']]) ?>, <?= (int)$o['progress'] ?>%</p>
-            <form class="adm-actions" method="post" action="object.php?id=<?= (int)$o['id'] ?>"><?= csrf_field() ?><input type="hidden" name="do" value="quick_stage"><input type="hidden" name="lead" value="<?= $id ?>">
-                <select name="stage_id" aria-label="Этап"><option value="">— перевести на этап —</option><?php foreach ($stg as $s): ?><option value="<?= (int)$s['id'] ?>"<?= (int)$s['id'] === (int)$o['current_stage_id'] ? ' selected' : '' ?>><?= h($s['title']) ?></option><?php endforeach; ?></select>
-                <button class="knopka knopka--derevo" type="submit">Сменить этап</button>
-                <a class="knopka knopka--ramka" href="object.php?id=<?= (int)$o['id'] ?>">Новости и фото</a></form>
-        </div>
-    <?php endforeach; endif; ?>
+    <?php else:
+        foreach ($objs as $o) adm_object_progress($o, $stg, 'lead', $id);
+    endif; ?>
     <p><a class="knopka knopka--ramka" href="object.php?lead=<?= $id ?>">+ Создать объект по заявке</a></p>
 </section>
 <?php endif; ?>
